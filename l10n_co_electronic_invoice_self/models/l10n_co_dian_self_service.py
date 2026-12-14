@@ -59,9 +59,9 @@ class L10nCoDianSelfService(models.AbstractModel):
         DIAN status).
         """
         ubl_builder = self.env["account.edi.xml.ubl_21"]
-        result = ubl_builder._import_invoice_ubl_cii(invoice, file_data, new)
-        if not result:
-            return result
+        reason = ubl_builder._import_invoice_ubl_cii(invoice, file_data, new)
+        if reason:
+            return reason
 
         tree = file_data["xml_tree"]
         vals = {}
@@ -101,10 +101,7 @@ class L10nCoDianSelfService(models.AbstractModel):
 
         vals["l10n_co_dian_status"] = "accepted"
 
-        if vals:
-            invoice.write(vals)
-
-        return True
+        invoice.write(vals)
 
     # -------------------------------------------------------------------------
     # Public API
