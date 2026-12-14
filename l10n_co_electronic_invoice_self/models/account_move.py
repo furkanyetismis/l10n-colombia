@@ -22,12 +22,16 @@ class AccountMove(models.Model):
 
     def _get_edi_decoder(self, file_data, new=False):
         """Intercept Colombian DIAN XMLs before the generic UBL decoder."""
-        if file_data.get("type") == "xml":
-            tree = file_data["xml_tree"]
-            if self._is_l10n_co_dian_xml(tree):
-                if etree.QName(tree).localname == "AttachedDocument":
-                    file_data["xml_tree"] = self._ubl_parse_attached_document(tree)
-                return self.env["l10n_co.dian.self.service"]._import_invoice_l10n_co
+        tree = file_data.get("xml_tree")
+        # AttachedDocument wrappers are unwrapped by Odoo, so only the embedded
+        # document is handled here
+        if (
+            tree is not None
+            and etree.QName(tree).localname in ("Invoice", "CreditNote")
+            and self._is_l10n_co_dian_xml(tree)
+        ):
+            service = self.env["l10n_co.dian.self.service"]
+            return {"priority": 30, "decoder": service._import_invoice_l10n_co}
         return super()._get_edi_decoder(file_data, new=new)
 
     @api.model
